@@ -219,6 +219,13 @@
       worldX += gap + width;
     }
 
+    // ── Constants ─────────────────────────────────────────────────
+    const INITIAL_MUSING_TIMER  = 200;
+    const MIN_MUSING_INTERVAL   = 220;
+    const MUSING_INTERVAL_VARIANCE = 160;
+    const GAME_OVER_DELAY_MS    = 900;
+    const RESPAWN_DELAY_MS      = 1200;
+
     // ── Initialise state ─────────────────────────────────────────
     function initGame() {
       penguin   = makePenguin();
@@ -234,7 +241,7 @@
       worldX    = W + 60;
       musingText  = '';
       musingLife  = 0;
-      musingTimer = 200;
+      musingTimer = INITIAL_MUSING_TIMER;
 
       // Pre-generate some chunks
       for (let i = 0; i < 6; i++) generateChunk();
@@ -294,11 +301,6 @@
         return;
       }
 
-      // Also check: penguin is on void (fell through gap)
-      if (penguin.onGround === false && penguin.y > GROUND_Y - 10) {
-        // fell through gap? already handled by y > H
-      }
-
       // Collect stars
       for (const s of stars) {
         if (s.collected) continue;
@@ -325,7 +327,7 @@
       if (musingTimer <= 0) {
         musingText  = MUSINGS[Math.floor(Math.random() * MUSINGS.length)];
         musingLife  = 1;
-        musingTimer = 220 + Math.floor(Math.random() * 160);
+        musingTimer = MIN_MUSING_INTERVAL + Math.floor(Math.random() * MUSING_INTERVAL_VARIANCE);
       }
       if (musingLife > 0) musingLife -= 0.008;
 
@@ -355,9 +357,9 @@
       dread++;
       dreadEl.textContent = dread;
       if (dread >= 5) {
-        setTimeout(endGame, 900);
+        setTimeout(endGame, GAME_OVER_DELAY_MS);
       } else {
-        setTimeout(respawn, 1200);
+        setTimeout(respawn, RESPAWN_DELAY_MS);
       }
     }
 
