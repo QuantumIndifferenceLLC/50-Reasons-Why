@@ -3,50 +3,52 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Duck It!</title>
+  <title>The Existential Penguin</title>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
 
     body {
-      background: #1a1a2e;
+      background: #0a0a1a;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       min-height: 100vh;
-      font-family: 'Segoe UI', sans-serif;
-      color: #fff;
+      font-family: 'Georgia', serif;
+      color: #e0e8ff;
       overflow: hidden;
+      user-select: none;
     }
 
     h1 {
-      font-size: 3rem;
-      letter-spacing: 4px;
-      text-transform: uppercase;
-      color: #f0c040;
-      text-shadow: 0 0 20px #f0c04088;
-      margin-bottom: 8px;
+      font-size: 1.7rem;
+      letter-spacing: 3px;
+      color: #a0c0ff;
+      text-shadow: 0 0 18px #4080ff88;
+      margin-bottom: 6px;
+      font-style: italic;
     }
 
     #hud {
       display: flex;
-      gap: 40px;
-      margin-bottom: 12px;
-      font-size: 1.2rem;
-      color: #ccc;
+      gap: 36px;
+      margin-bottom: 10px;
+      font-size: 1rem;
+      color: #889;
+      font-family: 'Segoe UI', sans-serif;
     }
 
-    #hud span { color: #f0c040; font-weight: bold; }
+    #hud span { color: #a0c8ff; font-weight: bold; }
 
     #game-wrap {
       position: relative;
-      border: 3px solid #f0c04055;
-      border-radius: 12px;
+      border: 2px solid #2a3a6a;
+      border-radius: 10px;
       overflow: hidden;
-      box-shadow: 0 0 40px #f0c04033;
+      box-shadow: 0 0 50px #1030a055;
     }
 
-    canvas { display: block; cursor: crosshair; }
+    canvas { display: block; }
 
     #overlay {
       position: absolute;
@@ -55,368 +57,658 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      background: rgba(0,0,0,0.75);
-      gap: 18px;
+      background: rgba(4, 8, 20, 0.88);
+      gap: 16px;
+      padding: 30px;
     }
 
     #overlay h2 {
-      font-size: 2.2rem;
-      color: #f0c040;
-      text-shadow: 0 0 16px #f0c040;
+      font-size: 2rem;
+      color: #a0c0ff;
+      text-shadow: 0 0 18px #4080ffaa;
+      font-style: italic;
+      text-align: center;
     }
 
-    #overlay p { font-size: 1.1rem; color: #ddd; text-align: center; max-width: 320px; line-height: 1.6; }
+    #overlay p {
+      font-size: 1rem;
+      color: #aab8d8;
+      text-align: center;
+      max-width: 380px;
+      line-height: 1.75;
+    }
+
+    #overlay em {
+      color: #c8d8ff;
+      font-style: italic;
+    }
 
     #start-btn {
-      padding: 14px 40px;
-      font-size: 1.2rem;
-      font-weight: bold;
-      background: #f0c040;
-      color: #1a1a2e;
-      border: none;
+      padding: 12px 38px;
+      font-size: 1rem;
+      font-family: 'Georgia', serif;
+      font-style: italic;
+      background: transparent;
+      color: #a0c0ff;
+      border: 2px solid #4060aa;
       border-radius: 40px;
       cursor: pointer;
       letter-spacing: 2px;
-      transition: transform 0.1s, box-shadow 0.1s;
-      box-shadow: 0 0 20px #f0c04088;
+      transition: all 0.2s;
+      box-shadow: 0 0 16px #2040aa44;
+      margin-top: 4px;
     }
 
-    #start-btn:hover { transform: scale(1.06); box-shadow: 0 0 30px #f0c040cc; }
+    #start-btn:hover {
+      background: #1a2a5a;
+      border-color: #8aaaff;
+      color: #d0e4ff;
+      box-shadow: 0 0 24px #4060aaaa;
+    }
+
     #start-btn:active { transform: scale(0.97); }
   </style>
 </head>
 <body>
-  <h1>🦆 Duck It!</h1>
+  <h1>The Existential Penguin</h1>
   <div id="hud">
-    <div>Score: <span id="score-val">0</span></div>
-    <div>Misses: <span id="miss-val">0</span> / 5</div>
-    <div>Level: <span id="level-val">1</span></div>
+    <div>Meaning: <span id="meaning-val">0</span></div>
+    <div>Dread: <span id="dread-val">0</span> / 5</div>
+    <div>Distance: <span id="dist-val">0</span>m</div>
   </div>
   <div id="game-wrap">
-    <canvas id="canvas" width="700" height="450"></canvas>
+    <canvas id="canvas" width="700" height="420"></canvas>
     <div id="overlay">
-      <h2>🦆 Duck It!</h2>
-      <p>Ducks are flying by!<br>Click them before they escape.<br>Miss 5 and the game is over.</p>
-      <button id="start-btn">START</button>
+      <h2>🐧 The Existential Penguin</h2>
+      <p>
+        Søren the penguin slides across an infinite ice shelf,<br>
+        pondering the void.<br><br>
+        <em>Press Space or ↑ to leap over the abyss.<br>
+        Collect stars — fleeting moments of meaning.<br>
+        Fall into the void and all is lost.</em>
+      </p>
+      <button id="start-btn">Begin the Journey</button>
     </div>
   </div>
 
   <script>
-    const canvas = document.getElementById('canvas');
-    const ctx = canvas.getContext('2d');
-    const scoreEl = document.getElementById('score-val');
-    const missEl  = document.getElementById('miss-val');
-    const levelEl = document.getElementById('level-val');
-    const overlay = document.getElementById('overlay');
-    const startBtn = document.getElementById('start-btn');
-    const overlayTitle = overlay.querySelector('h2');
-    const overlayText  = overlay.querySelector('p');
+    const canvas  = document.getElementById('canvas');
+    const ctx     = canvas.getContext('2d');
+    const meaningEl = document.getElementById('meaning-val');
+    const dreadEl   = document.getElementById('dread-val');
+    const distEl    = document.getElementById('dist-val');
+    const overlay   = document.getElementById('overlay');
+    const startBtn  = document.getElementById('start-btn');
+    const overlayH2 = overlay.querySelector('h2');
+    const overlayP  = overlay.querySelector('p');
 
     const W = canvas.width, H = canvas.height;
 
-    // ── Sky gradient ──────────────────────────────────────────────
-    function drawBackground() {
-      const sky = ctx.createLinearGradient(0, 0, 0, H);
-      sky.addColorStop(0,   '#0d3b6e');
-      sky.addColorStop(0.7, '#1a6fa8');
-      sky.addColorStop(1,   '#3aab5e');
-      ctx.fillStyle = sky;
-      ctx.fillRect(0, 0, W, H);
+    // ── Existential musings ────────────────────────────────────────
+    const MUSINGS = [
+      '"Why do I slide?"',
+      '"Is the ice real?"',
+      '"What is a fish?"',
+      '"I think, therefore I waddle."',
+      '"The void stares back."',
+      '"To jump, or not to jump."',
+      '"Am I the penguin, or the slide?"',
+      '"Existence precedes tuxedo."',
+      '"One must imagine Søren happy."',
+      '"The horizon never arrives."',
+      '"This ice goes on forever... right?"',
+      '"Other penguins seem fine. Why?"',
+    ];
 
-      // Ground
-      ctx.fillStyle = '#2d8a40';
-      ctx.fillRect(0, H - 50, W, 50);
+    // ── Platform / world generation ───────────────────────────────
+    const GROUND_Y    = H - 90;
+    const PLATFORM_H  = 18;
+    const GRAVITY     = 0.55;
+    const JUMP_VY     = -13;
+    const SCROLL_BASE = 3.5;
 
-      // Grass tufts
-      ctx.fillStyle = '#3aab5e';
-      for (let x = 10; x < W; x += 28) {
-        ctx.beginPath();
-        ctx.moveTo(x, H - 50);
-        ctx.quadraticCurveTo(x + 7, H - 68, x + 14, H - 50);
-        ctx.fill();
-      }
+    let platforms, stars, voids, particles, popups;
+    let penguin, scroll, meaning, dread, distance;
+    let running = false, frameId = null;
+    let musingText = '', musingLife = 0;
+    let musingTimer = 0;
 
-      // Clouds
-      drawCloud(80,  60, 0.9);
-      drawCloud(300, 40, 1.1);
-      drawCloud(540, 80, 0.8);
+    // ── Penguin ───────────────────────────────────────────────────
+    function makePenguin() {
+      return {
+        x: 120, y: GROUND_Y - 52,
+        vy: 0,
+        onGround: true,
+        wobble: 0,
+        blink: 0,
+        dead: false,
+        deathVy: 0,
+        alpha: 1,
+      };
     }
 
-    function drawCloud(x, y, scale) {
-      ctx.fillStyle = 'rgba(255,255,255,0.25)';
-      const blobs = [{dx:0,dy:0,r:30},{dx:30,dy:-10,r:22},{dx:-28,dy:-8,r:20},{dx:55,dy:5,r:18}];
-      blobs.forEach(b => {
-        ctx.beginPath();
-        ctx.arc(x + b.dx * scale, y + b.dy * scale, b.r * scale, 0, Math.PI * 2);
-        ctx.fill();
-      });
+    // ── Platform segment ─────────────────────────────────────────
+    function makePlatform(x, width) {
+      return { x, y: GROUND_Y, w: width, h: PLATFORM_H };
     }
 
-    // ── Duck class ────────────────────────────────────────────────
-    const COLORS = ['#f0c040','#ff8c42','#e84393','#4bc6e8','#a8e063'];
+    function initialPlatforms() {
+      const ps = [makePlatform(-60, W + 120)];
+      return ps;
+    }
 
-    class Duck {
-      constructor(speed) {
-        this.size   = 30 + Math.random() * 20;
-        this.y      = 40 + Math.random() * (H - 180);
-        this.dir    = Math.random() < 0.5 ? 1 : -1;
-        this.x      = this.dir === 1 ? -this.size * 2 : W + this.size * 2;
-        this.speed  = (speed + Math.random() * 1.5) * this.dir;
-        this.vy     = (Math.random() - 0.5) * 1.5;
-        this.color  = COLORS[Math.floor(Math.random() * COLORS.length)];
-        this.wing   = 0;
-        this.wingDir = 1;
-        this.alive  = true;
-        this.hit    = false;
-        this.fallVy = 0;
-        this.alpha  = 1;
+    // ── World chunk generation ───────────────────────────────────
+    let worldX = W + 60; // rightmost generated x
+
+    function generateChunk() {
+      // gap then platform
+      const gap   = 60  + Math.random() * 120;
+      const width = 120 + Math.random() * 200;
+      voids.push({ x: worldX, w: gap });
+      platforms.push(makePlatform(worldX + gap, width));
+
+      // maybe a star above the new platform
+      if (Math.random() < 0.75) {
+        stars.push({
+          x: worldX + gap + 20 + Math.random() * (width - 40),
+          y: GROUND_Y - 55 - Math.random() * 60,
+          r: 8, rot: 0, collected: false, sparkLife: 0
+        });
       }
 
-      update() {
-        if (this.hit) {
-          this.fallVy += 0.5;
-          this.y      += this.fallVy;
-          this.alpha  -= 0.03;
-          return this.alpha > 0;
+      worldX += gap + width;
+    }
+
+    // ── Initialise state ─────────────────────────────────────────
+    function initGame() {
+      penguin   = makePenguin();
+      platforms = initialPlatforms();
+      voids     = [];
+      stars     = [];
+      particles = [];
+      popups    = [];
+      scroll    = 0;
+      meaning   = 0;
+      dread     = 0;
+      distance  = 0;
+      worldX    = W + 60;
+      musingText  = '';
+      musingLife  = 0;
+      musingTimer = 200;
+
+      // Pre-generate some chunks
+      for (let i = 0; i < 6; i++) generateChunk();
+    }
+
+    // ── Physics & update ─────────────────────────────────────────
+    function update() {
+      if (penguin.dead) {
+        penguin.deathVy += GRAVITY;
+        penguin.y       += penguin.deathVy;
+        penguin.alpha   -= 0.025;
+        return;
+      }
+
+      const spd = SCROLL_BASE + distance * 0.0006;
+
+      // Scroll world
+      scroll += spd;
+
+      // Shift all world objects
+      platforms.forEach(p => p.x -= spd);
+      voids.forEach(v => v.x -= spd);
+      stars.forEach(s => s.x -= spd);
+
+      // Generate new terrain
+      while (worldX - scroll < W + 200) generateChunk();
+
+      // Remove off-screen objects
+      platforms = platforms.filter(p => p.x + p.w > -50);
+      voids     = voids.filter(v => v.x + v.w > -50);
+      stars     = stars.filter(s => s.x > -30 && !s.collected);
+
+      // Penguin physics
+      penguin.vy += GRAVITY;
+      penguin.y  += penguin.vy;
+
+      // Ground collision
+      penguin.onGround = false;
+      for (const p of platforms) {
+        if (
+          penguin.x + 14 > p.x &&
+          penguin.x - 14 < p.x + p.w &&
+          penguin.y + 26 >= p.y &&
+          penguin.y + 26 <= p.y + PLATFORM_H + Math.abs(penguin.vy) + 2 &&
+          penguin.vy >= 0
+        ) {
+          penguin.y      = p.y - 26;
+          penguin.vy     = 0;
+          penguin.onGround = true;
+          break;
         }
-        this.x  += this.speed;
-        this.y  += this.vy;
-        this.y   = Math.max(20, Math.min(H - 140, this.y));
-
-        this.wing += 0.18 * this.wingDir;
-        if (Math.abs(this.wing) > 1) this.wingDir *= -1;
-
-        // Off-screen → escaped
-        if (this.dir === 1 && this.x > W + this.size * 2) return false;
-        if (this.dir === -1 && this.x < -this.size * 2) return false;
-        return true;
       }
 
-      draw() {
-        const s = this.size;
-        ctx.save();
-        ctx.globalAlpha = this.alpha;
-        ctx.translate(this.x, this.y);
-        if (this.dir === -1) ctx.scale(-1, 1);
-
-        // Shadow
-        ctx.fillStyle = 'rgba(0,0,0,0.15)';
-        ctx.beginPath();
-        ctx.ellipse(0, s * 0.65, s * 0.7, s * 0.18, 0, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Body
-        ctx.fillStyle = this.color;
-        ctx.beginPath();
-        ctx.ellipse(0, 0, s * 0.65, s * 0.42, 0, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Wing
-        ctx.fillStyle = this.color === '#f0c040' ? '#d4a800' : '#fff';
-        ctx.save();
-        ctx.rotate(this.wing * 0.35);
-        ctx.beginPath();
-        ctx.ellipse(-s * 0.1, -s * 0.1, s * 0.5, s * 0.22, -0.4, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-
-        // Head
-        ctx.fillStyle = this.color;
-        ctx.beginPath();
-        ctx.arc(s * 0.55, -s * 0.28, s * 0.28, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Eye
-        ctx.fillStyle = '#111';
-        ctx.beginPath();
-        ctx.arc(s * 0.67, -s * 0.34, s * 0.07, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = '#fff';
-        ctx.beginPath();
-        ctx.arc(s * 0.69, -s * 0.36, s * 0.03, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Bill
-        ctx.fillStyle = '#ff8c00';
-        ctx.beginPath();
-        ctx.moveTo(s * 0.82, -s * 0.26);
-        ctx.lineTo(s * 1.08, -s * 0.22);
-        ctx.lineTo(s * 0.82, -s * 0.16);
-        ctx.closePath();
-        ctx.fill();
-
-        ctx.restore();
+      // Fall into void
+      if (penguin.y > H + 60) {
+        killPenguin('void');
+        return;
       }
 
-      contains(px, py) {
-        if (this.hit) return false;
-        const dx = (px - this.x) * (this.dir === -1 ? -1 : 1);
-        const dy =  py - this.y;
-        return (dx / (this.size * 0.85)) ** 2 + (dy / (this.size * 0.55)) ** 2 <= 1;
+      // Also check: penguin is on void (fell through gap)
+      if (penguin.onGround === false && penguin.y > GROUND_Y - 10) {
+        // fell through gap? already handled by y > H
+      }
+
+      // Collect stars
+      for (const s of stars) {
+        if (s.collected) continue;
+        const dx = penguin.x - s.x, dy = (penguin.y - 14) - s.y;
+        if (dx * dx + dy * dy < (s.r + 18) * (s.r + 18)) {
+          s.collected = true;
+          meaning++;
+          meaningEl.textContent = meaning;
+          spawnSparkle(s.x, s.y);
+          spawnPopup(s.x, s.y - 20, '+✨', '#c0d8ff');
+        }
+      }
+
+      // Wobble
+      penguin.wobble += penguin.onGround ? 0.12 : 0;
+      penguin.blink  = (penguin.blink + 1) % 180;
+
+      // Distance
+      distance = Math.floor(scroll / 10);
+      distEl.textContent = distance;
+
+      // Musings
+      musingTimer--;
+      if (musingTimer <= 0) {
+        musingText  = MUSINGS[Math.floor(Math.random() * MUSINGS.length)];
+        musingLife  = 1;
+        musingTimer = 220 + Math.floor(Math.random() * 160);
+      }
+      if (musingLife > 0) musingLife -= 0.008;
+
+      // Particles
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx; p.y += p.vy; p.vy += 0.08;
+        p.life -= 0.03;
+        if (p.life <= 0) particles.splice(i, 1);
+      }
+
+      // Popups
+      for (let i = popups.length - 1; i >= 0; i--) {
+        popups[i].y    -= 1;
+        popups[i].life -= 0.02;
+        if (popups[i].life <= 0) popups.splice(i, 1);
+      }
+
+      // Stars rotate
+      stars.forEach(s => { s.rot += 0.02; });
+    }
+
+    function killPenguin(cause) {
+      if (penguin.dead) return;
+      penguin.dead   = true;
+      penguin.deathVy = -8;
+      dread++;
+      dreadEl.textContent = dread;
+      if (dread >= 5) {
+        setTimeout(endGame, 900);
+      } else {
+        setTimeout(respawn, 1200);
+      }
+    }
+
+    function respawn() {
+      penguin = makePenguin();
+    }
+
+    function endGame() {
+      running = false;
+      cancelAnimationFrame(frameId);
+      overlayH2.textContent = meaning > 20 ? '🌌 A Life Examined' : '🌑 Back to the Void';
+      overlayP.innerHTML = `
+        Søren travelled <strong>${distance}m</strong> across the ice<br>
+        and collected <strong>${meaning}</strong> moment${meaning !== 1 ? 's' : ''} of meaning.<br><br>
+        <em>${meaning > 20
+          ? '"The struggle itself toward the heights is enough to fill a penguin\'s heart."'
+          : '"One must imagine Søren… cold."'
+        }</em>
+      `;
+      startBtn.textContent  = 'Slide Again';
+      overlay.style.display = 'flex';
+    }
+
+    // ── Input ─────────────────────────────────────────────────────
+    const keys = {};
+    document.addEventListener('keydown', e => {
+      if (!running) return;
+      if ((e.code === 'Space' || e.code === 'ArrowUp') && !keys[e.code]) {
+        e.preventDefault();
+        jump();
+      }
+      keys[e.code] = true;
+    });
+    document.addEventListener('keyup', e => { keys[e.code] = false; });
+    canvas.addEventListener('click', () => { if (running) jump(); });
+
+    function jump() {
+      if (penguin.dead) return;
+      if (penguin.onGround) {
+        penguin.vy = JUMP_VY;
+        penguin.onGround = false;
+        spawnIceChips(penguin.x, penguin.y + 26);
       }
     }
 
     // ── Particles ─────────────────────────────────────────────────
-    const particles = [];
-
-    function spawnFeathers(x, y, color) {
-      for (let i = 0; i < 14; i++) {
-        const angle = Math.random() * Math.PI * 2;
-        const speed = 1 + Math.random() * 4;
+    function spawnIceChips(x, y) {
+      for (let i = 0; i < 6; i++) {
         particles.push({
           x, y,
-          vx: Math.cos(angle) * speed,
-          vy: Math.sin(angle) * speed - 2,
-          color,
+          vx: (Math.random() - 0.5) * 3,
+          vy: -1 - Math.random() * 2,
           life: 1,
-          size: 4 + Math.random() * 5
+          color: '#b0d8ff',
+          size: 2 + Math.random() * 3
         });
       }
     }
 
-    function updateParticles() {
-      for (let i = particles.length - 1; i >= 0; i--) {
-        const p = particles[i];
-        p.x += p.vx; p.y += p.vy; p.vy += 0.12;
-        p.life -= 0.025;
-        if (p.life <= 0) particles.splice(i, 1);
+    function spawnSparkle(x, y) {
+      for (let i = 0; i < 10; i++) {
+        const a = (i / 10) * Math.PI * 2;
+        particles.push({
+          x, y,
+          vx: Math.cos(a) * (1 + Math.random() * 2),
+          vy: Math.sin(a) * (1 + Math.random() * 2) - 1,
+          life: 1,
+          color: '#e0ecff',
+          size: 2 + Math.random() * 2
+        });
       }
     }
-
-    function drawParticles() {
-      particles.forEach(p => {
-        ctx.save();
-        ctx.globalAlpha = p.life;
-        ctx.fillStyle = p.color;
-        ctx.beginPath();
-        ctx.ellipse(p.x, p.y, p.size, p.size * 0.4, p.vx * 0.3, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-      });
-    }
-
-    // ── Popup scores ──────────────────────────────────────────────
-    const popups = [];
 
     function spawnPopup(x, y, text, color) {
       popups.push({ x, y, text, color, life: 1 });
     }
 
-    function updatePopups() {
-      for (let i = popups.length - 1; i >= 0; i--) {
-        popups[i].y  -= 1.2;
-        popups[i].life -= 0.02;
-        if (popups[i].life <= 0) popups.splice(i, 1);
+    // ── Drawing ───────────────────────────────────────────────────
+    function drawBackground() {
+      // Sky gradient — deep polar night
+      const sky = ctx.createLinearGradient(0, 0, 0, H);
+      sky.addColorStop(0,   '#04081a');
+      sky.addColorStop(0.6, '#0a1438');
+      sky.addColorStop(1,   '#0d1c4a');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, W, H);
+
+      // Aurora borealis streaks
+      drawAurora();
+
+      // Stars (background)
+      ctx.fillStyle = 'rgba(180,210,255,0.7)';
+      // use seeded positions via noise (simple deterministic pattern)
+      for (let i = 0; i < 80; i++) {
+        const sx = ((i * 137.5 + scroll * 0.04) % W + W) % W;
+        const sy = ((i * 79.3) % (H * 0.62));
+        const size = i % 7 === 0 ? 1.5 : 0.8;
+        ctx.beginPath();
+        ctx.arc(sx, sy, size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    let auroraT = 0;
+    function drawAurora() {
+      auroraT += 0.005;
+      ctx.save();
+      ctx.globalAlpha = 0.12;
+      for (let band = 0; band < 3; band++) {
+        const grad = ctx.createLinearGradient(0, 0, 0, H * 0.5);
+        grad.addColorStop(0, 'transparent');
+        grad.addColorStop(0.4, band === 0 ? '#00ffaa' : band === 1 ? '#4488ff' : '#aa44ff');
+        grad.addColorStop(1, 'transparent');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        const baseX = (band * 200 + Math.sin(auroraT + band) * 80 + scroll * 0.1) % (W + 200) - 100;
+        ctx.ellipse(baseX, H * 0.2, 120 + band * 40, H * 0.28, Math.sin(auroraT * 0.7 + band) * 0.3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    function drawGround() {
+      // Ice shelf base
+      for (const p of platforms) {
+        // Ice surface
+        const iceGrad = ctx.createLinearGradient(p.x, p.y, p.x, p.y + p.h);
+        iceGrad.addColorStop(0, '#c8e8ff');
+        iceGrad.addColorStop(0.4, '#90c8f0');
+        iceGrad.addColorStop(1, '#3060a0');
+        ctx.fillStyle = iceGrad;
+        ctx.fillRect(p.x, p.y, p.w, p.h);
+
+        // Ice sheen
+        ctx.fillStyle = 'rgba(255,255,255,0.3)';
+        ctx.fillRect(p.x + 4, p.y + 2, p.w - 8, 3);
+
+        // Sides of ice shelf
+        ctx.fillStyle = '#1a4080';
+        ctx.fillRect(p.x, p.y + p.h, p.w, H - (p.y + p.h));
+
+        // Snow on top
+        ctx.fillStyle = 'rgba(240,248,255,0.9)';
+        for (let sx = p.x + 5; sx < p.x + p.w - 5; sx += 18) {
+          ctx.beginPath();
+          ctx.ellipse(sx, p.y, 8, 4, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    }
+
+    function drawStars() {
+      for (const s of stars) {
+        if (s.collected) continue;
+        ctx.save();
+        ctx.translate(s.x, s.y);
+        ctx.rotate(s.rot);
+        ctx.fillStyle = '#d8ecff';
+        ctx.shadowColor = '#80b8ff';
+        ctx.shadowBlur  = 12;
+        // 5-point star
+        ctx.beginPath();
+        for (let i = 0; i < 10; i++) {
+          const r   = i % 2 === 0 ? s.r : s.r * 0.42;
+          const ang = (i * Math.PI / 5) - Math.PI / 2;
+          i === 0 ? ctx.moveTo(Math.cos(ang)*r, Math.sin(ang)*r)
+                  : ctx.lineTo(Math.cos(ang)*r, Math.sin(ang)*r);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    function drawPenguin() {
+      const p = penguin;
+      ctx.save();
+      ctx.globalAlpha = p.alpha;
+      ctx.translate(p.x, p.y);
+
+      const wobOff = p.onGround ? Math.sin(p.wobble) * 2.5 : 0;
+
+      // Shadow (only on ground)
+      if (p.onGround) {
+        ctx.fillStyle = 'rgba(0,30,80,0.35)';
+        ctx.beginPath();
+        ctx.ellipse(0, 28, 18, 5, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Body
+      ctx.fillStyle = '#1a1a2a';
+      ctx.beginPath();
+      ctx.ellipse(0, wobOff, 15, 22, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // White belly
+      ctx.fillStyle = '#ddeeff';
+      ctx.beginPath();
+      ctx.ellipse(0, 4 + wobOff, 9, 14, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Head
+      ctx.fillStyle = '#1a1a2a';
+      ctx.beginPath();
+      ctx.arc(0, -22 + wobOff, 14, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Eyes
+      const blinking = p.blink > 170;
+      if (!blinking) {
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.arc(-5, -24 + wobOff, 4, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc( 5, -24 + wobOff, 4, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#1a3060';
+        ctx.beginPath(); ctx.arc(-4, -24 + wobOff, 2.2, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc( 6, -24 + wobOff, 2.2, 0, Math.PI * 2); ctx.fill();
+        // Glint
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.arc(-3, -25 + wobOff, 0.8, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc( 7, -25 + wobOff, 0.8, 0, Math.PI * 2); ctx.fill();
+      } else {
+        // Closed eyes
+        ctx.strokeStyle = '#555'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(-8, -24 + wobOff); ctx.lineTo(-2, -24 + wobOff); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo( 2, -24 + wobOff); ctx.lineTo( 8, -24 + wobOff); ctx.stroke();
+      }
+
+      // Beak
+      ctx.fillStyle = '#ff9900';
+      ctx.beginPath();
+      ctx.moveTo(-4, -18 + wobOff);
+      ctx.lineTo( 4, -18 + wobOff);
+      ctx.lineTo( 0, -14 + wobOff);
+      ctx.closePath();
+      ctx.fill();
+
+      // Flippers
+      const flipperAngle = p.onGround ? Math.sin(p.wobble * 1.2) * 0.3 : -0.5;
+      ctx.fillStyle = '#1a1a2a';
+      ctx.save();
+      ctx.translate(-15, -4 + wobOff);
+      ctx.rotate(-flipperAngle - 0.2);
+      ctx.beginPath(); ctx.ellipse(0, 0, 5, 13, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+      ctx.save();
+      ctx.translate(15, -4 + wobOff);
+      ctx.rotate(flipperAngle + 0.2);
+      ctx.beginPath(); ctx.ellipse(0, 0, 5, 13, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+
+      // Feet
+      ctx.fillStyle = '#ff9900';
+      ctx.save(); ctx.translate(-6, 26 + wobOff);
+      ctx.beginPath(); ctx.ellipse(0, 0, 7, 4, -0.3, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+      ctx.save(); ctx.translate(6, 26 + wobOff);
+      ctx.beginPath(); ctx.ellipse(0, 0, 7, 4, 0.3, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+
+      // Existential musing speech bubble
+      if (musingLife > 0.05 && !p.dead) {
+        ctx.globalAlpha *= musingLife;
+        ctx.fillStyle = 'rgba(8, 16, 40, 0.82)';
+        const tw = ctx.measureText(musingText).width + 20;
+        const bx = -tw / 2, by = -66 + wobOff, bh = 28;
+        const br = 10;
+        ctx.beginPath();
+        ctx.moveTo(bx + br, by);
+        ctx.lineTo(bx + tw - br, by);
+        ctx.arcTo(bx + tw, by, bx + tw, by + br, br);
+        ctx.lineTo(bx + tw, by + bh - br);
+        ctx.arcTo(bx + tw, by + bh, bx + tw - br, by + bh, br);
+        ctx.lineTo(bx + 16, by + bh);
+        ctx.lineTo(bx + 4, by + bh + 10); // tail
+        ctx.lineTo(bx + 4, by + bh);
+        ctx.lineTo(bx + br, by + bh);
+        ctx.arcTo(bx, by + bh, bx, by + bh - br, br);
+        ctx.lineTo(bx, by + br);
+        ctx.arcTo(bx, by, bx + br, by, br);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(100,140,220,0.5)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        ctx.fillStyle = '#c8daff';
+        ctx.font = 'italic 12px Georgia, serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(musingText, 0, -46 + wobOff);
+      }
+
+      ctx.restore();
+    }
+
+    function drawParticles() {
+      for (const p of particles) {
+        ctx.save();
+        ctx.globalAlpha = p.life;
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
       }
     }
 
     function drawPopups() {
-      popups.forEach(p => {
+      for (const p of popups) {
         ctx.save();
         ctx.globalAlpha = p.life;
-        ctx.font = 'bold 22px Segoe UI';
+        ctx.font = 'bold 16px Segoe UI, sans-serif';
         ctx.fillStyle = p.color;
         ctx.textAlign = 'center';
         ctx.fillText(p.text, p.x, p.y);
         ctx.restore();
-      });
-    }
-
-    // ── Game state ────────────────────────────────────────────────
-    let ducks = [], score = 0, misses = 0, level = 1;
-    let spawnTimer = 0, spawnInterval = 90;
-    let running = false, frameId = null;
-
-    const MAX_MISSES = 5;
-
-    function levelSpeed() { return 2 + (level - 1) * 0.5; }
-    function maxDucks()   { return 3 + Math.floor((level - 1) / 2); }
-
-    function spawnDuck() {
-      if (ducks.filter(d => !d.hit).length < maxDucks()) {
-        ducks.push(new Duck(levelSpeed()));
       }
     }
 
-    function updateLevel() {
-      const newLevel = Math.floor(score / 10) + 1;
-      if (newLevel > level) {
-        level = newLevel;
-        spawnInterval = Math.max(40, 90 - (level - 1) * 8);
-        levelEl.textContent = level;
+    function drawDreadMeter() {
+      // subtle pulsing vignette when dread is high
+      if (dread >= 3) {
+        const alpha = (dread - 2) * 0.06 * (0.7 + Math.sin(Date.now() * 0.003) * 0.3);
+        const vignette = ctx.createRadialGradient(W/2, H/2, H*0.3, W/2, H/2, H*0.8);
+        vignette.addColorStop(0, 'transparent');
+        vignette.addColorStop(1, `rgba(80,0,30,${alpha})`);
+        ctx.fillStyle = vignette;
+        ctx.fillRect(0, 0, W, H);
       }
     }
 
+    // ── Main loop ─────────────────────────────────────────────────
     function gameLoop() {
+      update();
       drawBackground();
+      drawGround();
+      drawStars();
+      drawPenguin();
+      drawParticles();
+      drawPopups();
+      drawDreadMeter();
 
-      spawnTimer++;
-      if (spawnTimer >= spawnInterval) { spawnDuck(); spawnTimer = 0; }
-
-      ducks = ducks.filter(duck => {
-        const alive = duck.update();
-        if (!alive && !duck.hit) {
-          misses++;
-          missEl.textContent = misses;
-          spawnPopup(duck.x, duck.y, '😤 Escaped!', '#ff6666');
-          if (misses >= MAX_MISSES) { gameOver(); return false; }
-        }
-        return alive;
-      });
-
-      ducks.forEach(d => d.draw());
-      updateParticles(); drawParticles();
-      updatePopups();    drawPopups();
-
-      frameId = requestAnimationFrame(gameLoop);
-    }
-
-    function gameOver() {
-      running = false;
-      cancelAnimationFrame(frameId);
-      overlayTitle.textContent = misses >= MAX_MISSES ? '💀 Game Over!' : '🎉 Game Over!';
-      overlayText.innerHTML    = `You scored <strong>${score}</strong> point${score !== 1 ? 's' : ''}!<br>Reached level ${level}.`;
-      startBtn.textContent     = 'PLAY AGAIN';
-      overlay.style.display    = 'flex';
+      if (running) frameId = requestAnimationFrame(gameLoop);
     }
 
     function startGame() {
-      ducks = []; particles.length = 0; popups.length = 0;
-      score = 0; misses = 0; level = 1;
-      spawnTimer = 0; spawnInterval = 90;
-      scoreEl.textContent = 0;
-      missEl.textContent  = 0;
-      levelEl.textContent = 1;
+      initGame();
       overlay.style.display = 'none';
       running = true;
       if (frameId) cancelAnimationFrame(frameId);
       gameLoop();
     }
-
-    // ── Input ─────────────────────────────────────────────────────
-    canvas.addEventListener('click', e => {
-      if (!running) return;
-      const rect = canvas.getBoundingClientRect();
-      const mx = (e.clientX - rect.left) * (W / rect.width);
-      const my = (e.clientY - rect.top)  * (H / rect.height);
-
-      let hit = false;
-      for (let i = ducks.length - 1; i >= 0; i--) {
-        if (ducks[i].contains(mx, my)) {
-          ducks[i].hit = true;
-          score++;
-          scoreEl.textContent = score;
-          spawnFeathers(ducks[i].x, ducks[i].y, ducks[i].color);
-          spawnPopup(mx, my - 20, `+1  🦆`, '#f0c040');
-          updateLevel();
-          hit = true;
-          break;
-        }
-      }
-      if (!hit) {
-        spawnPopup(mx, my, 'miss', '#aaa');
-      }
-    });
 
     startBtn.addEventListener('click', startGame);
   </script>
