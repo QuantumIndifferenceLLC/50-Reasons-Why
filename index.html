@@ -374,7 +374,7 @@
     function gameOver() {
       running = false;
       cancelAnimationFrame(frameId);
-      overlayTitle.textContent = score > 0 ? '🎉 Game Over!' : '💀 Game Over!';
+      overlayTitle.textContent = misses >= MAX_MISSES ? '💀 Game Over!' : '🎉 Game Over!';
       overlayText.innerHTML    = `You scored <strong>${score}</strong> point${score !== 1 ? 's' : ''}!<br>Reached level ${level}.`;
       startBtn.textContent     = 'PLAY AGAIN';
       overlay.style.display    = 'flex';
