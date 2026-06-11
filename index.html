@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Existential Penguin</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      background: #0a0a1a;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      font-family: 'Georgia', serif;
+      color: #e0e8ff;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    h1 {
+      font-size: 1.7rem;
+      letter-spacing: 3px;
+      color: #a0c0ff;
+      text-shadow: 0 0 18px #4080ff88;
+      margin-bottom: 6px;
+      font-style: italic;
+    }
+
+    #hud {
+      display: flex;
+      gap: 36px;
+      margin-bottom: 10px;
+      font-size: 1rem;
+      color: #889;
+      font-family: 'Segoe UI', sans-serif;
+    }
+
+    #hud span { color: #a0c8ff; font-weight: bold; }
+
+    #game-wrap {
+      position: relative;
+      border: 2px solid #2a3a6a;
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: 0 0 50px #1030a055;
+    }
+
+    canvas { display: block; }
+
+    #overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: rgba(4, 8, 20, 0.88);
+      gap: 16px;
+      padding: 30px;
+    }
+
+    #overlay h2 {
+      font-size: 2rem;
+      color: #a0c0ff;
+      text-shadow: 0 0 18px #4080ffaa;
+      font-style: italic;
+      text-align: center;
+    }
+
+    #overlay p {
+      font-size: 1rem;
+      color: #aab8d8;
+      text-align: center;
+      max-width: 380px;
+      line-height: 1.75;
+    }
+
+    #overlay em {
+      color: #c8d8ff;
+      font-style: italic;
+    }
+
+    #start-btn {
+      padding: 12px 38px;
+      font-size: 1rem;
+      font-family: 'Georgia', serif;
+      font-style: italic;
+      background: transparent;
+      color: #a0c0ff;
+      border: 2px solid #4060aa;
+      border-radius: 40px;
+      cursor: pointer;
+      letter-spacing: 2px;
+      transition: all 0.2s;
+      box-shadow: 0 0 16px #2040aa44;
+      margin-top: 4px;
+    }
+
+    #start-btn:hover {
+      background: #1a2a5a;
+      border-color: #8aaaff;
+      color: #d0e4ff;
+      box-shadow: 0 0 24px #4060aaaa;
+    }
+
+    #start-btn:active { transform: scale(0.97); }
+  </style>
+</head>
+<body>
+  <h1>The Existential Penguin</h1>
+  <div id="hud">
+    <div>Meaning: <span id="meaning-val">0</span></div>
+    <div>Dread: <span id="dread-val">0</span> / 5</div>
+    <div>Distance: <span id="dist-val">0</span>m</div>
+  </div>
+  <div id="game-wrap">
+    <canvas id="canvas" width="700" height="420"></canvas>
+    <div id="overlay">
+      <h2>🐧 The Existential Penguin</h2>
+      <p>
+        Søren the penguin slides across an infinite ice shelf,<br>
+        pondering the void.<br><br>
+        <em>Press Space or ↑ to leap over the abyss.<br>
+        Collect stars — fleeting moments of meaning.<br>
+        Fall into the void and all is lost.</em>
+      </p>
+      <button id="start-btn">Begin the Journey</button>
+    </div>
+  </div>
+
+  <script>
+    const canvas  = document.getElementById('canvas');
+    const ctx     = canvas.getContext('2d');
+    const meaningEl = document.getElementById('meaning-val');
+    const dreadEl   = document.getElementById('dread-val');
+    const distEl    = document.getElementById('dist-val');
+    const overlay   = document.getElementById('overlay');
+    const startBtn  = document.getElementById('start-btn');
+    const overlayH2 = overlay.querySelector('h2');
+    const overlayP  = overlay.querySelector('p');
+
+    const W = canvas.width, H = canvas.height;
+
+    // ── Existential musings ────────────────────────────────────────
+    const MUSINGS = [
+      '"Why do I slide?"',
+      '"Is the ice real?"',
+      '"What is a fish?"',
+      '"I think, therefore I waddle."',
+      '"The void stares back."',
+      '"To jump, or not to jump."',
+      '"Am I the penguin, or the slide?"',
+      '"Existence precedes tuxedo."',
+      '"One must imagine Søren happy."',
+      '"The horizon never arrives."',
+      '"This ice goes on forever... right?"',
+      '"Other penguins seem fine. Why?"',
+    ];
+
+    // ── Platform / world generation ───────────────────────────────
+    const GROUND_Y    = H - 90;
+    const PLATFORM_H  = 18;
+    const GRAVITY     = 0.55;
+    const JUMP_VY     = -13;
+    const SCROLL_BASE = 3.5;
+
+    let platforms, stars, voids, particles, popups;
+    let penguin, scroll, meaning, dread, distance;
+    let running = false, frameId = null;
+    let musingText = '', musingLife = 0;
+    let musingTimer = 0;
+
+    // ── Penguin ───────────────────────────────────────────────────
+    function makePenguin() {
+      return {
+        x: 120, y: GROUND_Y - 52,
+        vy: 0,
+        onGround: true,
+        wobble: 0,
+        blink: 0,
+        dead: false,
+        deathVy: 0,
+        alpha: 1,
+      };
+    }
+
+    // ── Platform segment ─────────────────────────────────────────
+    function makePlatform(x, width) {
+      return { x, y: GROUND_Y, w: width, h: PLATFORM_H };
+    }
+
+    function initialPlatforms() {
+      const ps = [makePlatform(-60, W + 120)];
+      return ps;
+    }
+
+    // ── World chunk generation ───────────────────────────────────
+    let worldX = W + 60; // rightmost generated x
+
+    function generateChunk() {
+      // gap then platform
+      const gap   = 60  + Math.random() * 120;
+      const width = 120 + Math.random() * 200;
+      voids.push({ x: worldX, w: gap });
+      platforms.push(makePlatform(worldX + gap, width));
+
+      // maybe a star above the new platform
+      if (Math.random() < 0.75) {
+        stars.push({
+          x: worldX + gap + 20 + Math.random() * (width - 40),
+          y: GROUND_Y - 55 - Math.random() * 60,
+          r: 8, rot: 0, collected: false, sparkLife: 0
+        });
+      }
+
+      worldX += gap + width;
+    }
+
+    // ── Constants ─────────────────────────────────────────────────
+    const INITIAL_MUSING_TIMER  = 200;
+    const MIN_MUSING_INTERVAL   = 220;
+    const MUSING_INTERVAL_VARIANCE = 160;
+    const GAME_OVER_DELAY_MS    = 900;
+    const RESPAWN_DELAY_MS      = 1200;
+
+    // ── Initialise state ─────────────────────────────────────────
+    function initGame() {
+      penguin   = makePenguin();
+      platforms = initialPlatforms();
+      voids     = [];
+      stars     = [];
+      particles = [];
+      popups    = [];
+      scroll    = 0;
+      meaning   = 0;
+      dread     = 0;
+      distance  = 0;
+      worldX    = W + 60;
+      musingText  = '';
+      musingLife  = 0;
+      musingTimer = INITIAL_MUSING_TIMER;
+
+      // Pre-generate some chunks
+      for (let i = 0; i < 6; i++) generateChunk();
+    }
+
+    // ── Physics & update ─────────────────────────────────────────
+    function update() {
+      if (penguin.dead) {
+        penguin.deathVy += GRAVITY;
+        penguin.y       += penguin.deathVy;
+        penguin.alpha   -= 0.025;
+        return;
+      }
+
+      const spd = SCROLL_BASE + distance * 0.0006;
+
+      // Scroll world
+      scroll += spd;
+
+      // Shift all world objects
+      platforms.forEach(p => p.x -= spd);
+      voids.forEach(v => v.x -= spd);
+      stars.forEach(s => s.x -= spd);
+
+      // Generate new terrain
+      while (worldX - scroll < W + 200) generateChunk();
+
+      // Remove off-screen objects
+      platforms = platforms.filter(p => p.x + p.w > -50);
+      voids     = voids.filter(v => v.x + v.w > -50);
+      stars     = stars.filter(s => s.x > -30 && !s.collected);
+
+      // Penguin physics
+      penguin.vy += GRAVITY;
+      penguin.y  += penguin.vy;
+
+      // Ground collision
+      penguin.onGround = false;
+      for (const p of platforms) {
+        if (
+          penguin.x + 14 > p.x &&
+          penguin.x - 14 < p.x + p.w &&
+          penguin.y + 26 >= p.y &&
+          penguin.y + 26 <= p.y + PLATFORM_H + Math.abs(penguin.vy) + 2 &&
+          penguin.vy >= 0
+        ) {
+          penguin.y      = p.y - 26;
+          penguin.vy     = 0;
+          penguin.onGround = true;
+          break;
+        }
+      }
+
+      // Fall into void
+      if (penguin.y > H + 60) {
+        killPenguin('void');
+        return;
+      }
+
+      // Collect stars
+      for (const s of stars) {
+        if (s.collected) continue;
+        const dx = penguin.x - s.x, dy = (penguin.y - 14) - s.y;
+        if (dx * dx + dy * dy < (s.r + 18) * (s.r + 18)) {
+          s.collected = true;
+          meaning++;
+          meaningEl.textContent = meaning;
+          spawnSparkle(s.x, s.y);
+          spawnPopup(s.x, s.y - 20, '+✨', '#c0d8ff');
+        }
+      }
+
+      // Wobble
+      penguin.wobble += penguin.onGround ? 0.12 : 0;
+      penguin.blink  = (penguin.blink + 1) % 180;
+
+      // Distance
+      distance = Math.floor(scroll / 10);
+      distEl.textContent = distance;
+
+      // Musings
+      musingTimer--;
+      if (musingTimer <= 0) {
+        musingText  = MUSINGS[Math.floor(Math.random() * MUSINGS.length)];
+        musingLife  = 1;
+        musingTimer = MIN_MUSING_INTERVAL + Math.floor(Math.random() * MUSING_INTERVAL_VARIANCE);
+      }
+      if (musingLife > 0) musingLife -= 0.008;
+
+      // Particles
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx; p.y += p.vy; p.vy += 0.08;
+        p.life -= 0.03;
+        if (p.life <= 0) particles.splice(i, 1);
+      }
+
+      // Popups
+      for (let i = popups.length - 1; i >= 0; i--) {
+        popups[i].y    -= 1;
+        popups[i].life -= 0.02;
+        if (popups[i].life <= 0) popups.splice(i, 1);
+      }
+
+      // Stars rotate
+      stars.forEach(s => { s.rot += 0.02; });
+    }
+
+    function killPenguin(cause) {
+      if (penguin.dead) return;
+      penguin.dead   = true;
+      penguin.deathVy = -8;
+      dread++;
+      dreadEl.textContent = dread;
+      if (dread >= 5) {
+        setTimeout(endGame, GAME_OVER_DELAY_MS);
+      } else {
+        setTimeout(respawn, RESPAWN_DELAY_MS);
+      }
+    }
+
+    function respawn() {
+      penguin = makePenguin();
+    }
+
+    function endGame() {
+      running = false;
+      cancelAnimationFrame(frameId);
+      overlayH2.textContent = meaning > 20 ? '🌌 A Life Examined' : '🌑 Back to the Void';
+      overlayP.innerHTML = `
+        Søren travelled <strong>${distance}m</strong> across the ice<br>
+        and collected <strong>${meaning}</strong> moment${meaning !== 1 ? 's' : ''} of meaning.<br><br>
+        <em>${meaning > 20
+          ? '"The struggle itself toward the heights is enough to fill a penguin\'s heart."'
+          : '"One must imagine Søren… cold."'
+        }</em>
+      `;
+      startBtn.textContent  = 'Slide Again';
+      overlay.style.display = 'flex';
+    }
+
+    // ── Input ─────────────────────────────────────────────────────
+    const keys = {};
+    document.addEventListener('keydown', e => {
+      if (!running) return;
+      if ((e.code === 'Space' || e.code === 'ArrowUp') && !keys[e.code]) {
+        e.preventDefault();
+        jump();
+      }
+      keys[e.code] = true;
+    });
+    document.addEventListener('keyup', e => { keys[e.code] = false; });
+    canvas.addEventListener('click', () => { if (running) jump(); });
+
+    function jump() {
+      if (penguin.dead) return;
+      if (penguin.onGround) {
+        penguin.vy = JUMP_VY;
+        penguin.onGround = false;
+        spawnIceChips(penguin.x, penguin.y + 26);
+      }
+    }
+
+    // ── Particles ─────────────────────────────────────────────────
+    function spawnIceChips(x, y) {
+      for (let i = 0; i < 6; i++) {
+        particles.push({
+          x, y,
+          vx: (Math.random() - 0.5) * 3,
+          vy: -1 - Math.random() * 2,
+          life: 1,
+          color: '#b0d8ff',
+          size: 2 + Math.random() * 3
+        });
+      }
+    }
+
+    function spawnSparkle(x, y) {
+      for (let i = 0; i < 10; i++) {
+        const a = (i / 10) * Math.PI * 2;
+        particles.push({
+          x, y,
+          vx: Math.cos(a) * (1 + Math.random() * 2),
+          vy: Math.sin(a) * (1 + Math.random() * 2) - 1,
+          life: 1,
+          color: '#e0ecff',
+          size: 2 + Math.random() * 2
+        });
+      }
+    }
+
+    function spawnPopup(x, y, text, color) {
+      popups.push({ x, y, text, color, life: 1 });
+    }
+
+    // ── Drawing ───────────────────────────────────────────────────
+    function drawBackground() {
+      // Sky gradient — deep polar night
+      const sky = ctx.createLinearGradient(0, 0, 0, H);
+      sky.addColorStop(0,   '#04081a');
+      sky.addColorStop(0.6, '#0a1438');
+      sky.addColorStop(1,   '#0d1c4a');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, W, H);
+
+      // Aurora borealis streaks
+      drawAurora();
+
+      // Stars (background)
+      ctx.fillStyle = 'rgba(180,210,255,0.7)';
+      // use seeded positions via noise (simple deterministic pattern)
+      for (let i = 0; i < 80; i++) {
+        const sx = ((i * 137.5 + scroll * 0.04) % W + W) % W;
+        const sy = ((i * 79.3) % (H * 0.62));
+        const size = i % 7 === 0 ? 1.5 : 0.8;
+        ctx.beginPath();
+        ctx.arc(sx, sy, size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    let auroraT = 0;
+    function drawAurora() {
+      auroraT += 0.005;
+      ctx.save();
+      ctx.globalAlpha = 0.12;
+      for (let band = 0; band < 3; band++) {
+        const grad = ctx.createLinearGradient(0, 0, 0, H * 0.5);
+        grad.addColorStop(0, 'transparent');
+        grad.addColorStop(0.4, band === 0 ? '#00ffaa' : band === 1 ? '#4488ff' : '#aa44ff');
+        grad.addColorStop(1, 'transparent');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        const baseX = (band * 200 + Math.sin(auroraT + band) * 80 + scroll * 0.1) % (W + 200) - 100;
+        ctx.ellipse(baseX, H * 0.2, 120 + band * 40, H * 0.28, Math.sin(auroraT * 0.7 + band) * 0.3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    function drawGround() {
+      // Ice shelf base
+      for (const p of platforms) {
+        // Ice surface
+        const iceGrad = ctx.createLinearGradient(p.x, p.y, p.x, p.y + p.h);
+        iceGrad.addColorStop(0, '#c8e8ff');
+        iceGrad.addColorStop(0.4, '#90c8f0');
+        iceGrad.addColorStop(1, '#3060a0');
+        ctx.fillStyle = iceGrad;
+        ctx.fillRect(p.x, p.y, p.w, p.h);
+
+        // Ice sheen
+        ctx.fillStyle = 'rgba(255,255,255,0.3)';
+        ctx.fillRect(p.x + 4, p.y + 2, p.w - 8, 3);
+
+        // Sides of ice shelf
+        ctx.fillStyle = '#1a4080';
+        ctx.fillRect(p.x, p.y + p.h, p.w, H - (p.y + p.h));
+
+        // Snow on top
+        ctx.fillStyle = 'rgba(240,248,255,0.9)';
+        for (let sx = p.x + 5; sx < p.x + p.w - 5; sx += 18) {
+          ctx.beginPath();
+          ctx.ellipse(sx, p.y, 8, 4, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    }
+
+    function drawStars() {
+      for (const s of stars) {
+        if (s.collected) continue;
+        ctx.save();
+        ctx.translate(s.x, s.y);
+        ctx.rotate(s.rot);
+        ctx.fillStyle = '#d8ecff';
+        ctx.shadowColor = '#80b8ff';
+        ctx.shadowBlur  = 12;
+        // 5-point star
+        ctx.beginPath();
+        for (let i = 0; i < 10; i++) {
+          const r   = i % 2 === 0 ? s.r : s.r * 0.42;
+          const ang = (i * Math.PI / 5) - Math.PI / 2;
+          i === 0 ? ctx.moveTo(Math.cos(ang)*r, Math.sin(ang)*r)
+                  : ctx.lineTo(Math.cos(ang)*r, Math.sin(ang)*r);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    function drawPenguin() {
+      const p = penguin;
+      ctx.save();
+      ctx.globalAlpha = p.alpha;
+      ctx.translate(p.x, p.y);
+
+      const wobOff = p.onGround ? Math.sin(p.wobble) * 2.5 : 0;
+
+      // Shadow (only on ground)
+      if (p.onGround) {
+        ctx.fillStyle = 'rgba(0,30,80,0.35)';
+        ctx.beginPath();
+        ctx.ellipse(0, 28, 18, 5, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Body
+      ctx.fillStyle = '#1a1a2a';
+      ctx.beginPath();
+      ctx.ellipse(0, wobOff, 15, 22, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // White belly
+      ctx.fillStyle = '#ddeeff';
+      ctx.beginPath();
+      ctx.ellipse(0, 4 + wobOff, 9, 14, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Head
+      ctx.fillStyle = '#1a1a2a';
+      ctx.beginPath();
+      ctx.arc(0, -22 + wobOff, 14, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Eyes
+      const blinking = p.blink > 170;
+      if (!blinking) {
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.arc(-5, -24 + wobOff, 4, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc( 5, -24 + wobOff, 4, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#1a3060';
+        ctx.beginPath(); ctx.arc(-4, -24 + wobOff, 2.2, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc( 6, -24 + wobOff, 2.2, 0, Math.PI * 2); ctx.fill();
+        // Glint
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.arc(-3, -25 + wobOff, 0.8, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc( 7, -25 + wobOff, 0.8, 0, Math.PI * 2); ctx.fill();
+      } else {
+        // Closed eyes
+        ctx.strokeStyle = '#555'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(-8, -24 + wobOff); ctx.lineTo(-2, -24 + wobOff); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo( 2, -24 + wobOff); ctx.lineTo( 8, -24 + wobOff); ctx.stroke();
+      }
+
+      // Beak
+      ctx.fillStyle = '#ff9900';
+      ctx.beginPath();
+      ctx.moveTo(-4, -18 + wobOff);
+      ctx.lineTo( 4, -18 + wobOff);
+      ctx.lineTo( 0, -14 + wobOff);
+      ctx.closePath();
+      ctx.fill();
+
+      // Flippers
+      const flipperAngle = p.onGround ? Math.sin(p.wobble * 1.2) * 0.3 : -0.5;
+      ctx.fillStyle = '#1a1a2a';
+      ctx.save();
+      ctx.translate(-15, -4 + wobOff);
+      ctx.rotate(-flipperAngle - 0.2);
+      ctx.beginPath(); ctx.ellipse(0, 0, 5, 13, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+      ctx.save();
+      ctx.translate(15, -4 + wobOff);
+      ctx.rotate(flipperAngle + 0.2);
+      ctx.beginPath(); ctx.ellipse(0, 0, 5, 13, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+
+      // Feet
+      ctx.fillStyle = '#ff9900';
+      ctx.save(); ctx.translate(-6, 26 + wobOff);
+      ctx.beginPath(); ctx.ellipse(0, 0, 7, 4, -0.3, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+      ctx.save(); ctx.translate(6, 26 + wobOff);
+      ctx.beginPath(); ctx.ellipse(0, 0, 7, 4, 0.3, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+
+      // Existential musing speech bubble
+      if (musingLife > 0.05 && !p.dead) {
+        ctx.globalAlpha *= musingLife;
+        ctx.fillStyle = 'rgba(8, 16, 40, 0.82)';
+        const tw = ctx.measureText(musingText).width + 20;
+        const bx = -tw / 2, by = -66 + wobOff, bh = 28;
+        const br = 10;
+        ctx.beginPath();
+        ctx.moveTo(bx + br, by);
+        ctx.lineTo(bx + tw - br, by);
+        ctx.arcTo(bx + tw, by, bx + tw, by + br, br);
+        ctx.lineTo(bx + tw, by + bh - br);
+        ctx.arcTo(bx + tw, by + bh, bx + tw - br, by + bh, br);
+        ctx.lineTo(bx + 16, by + bh);
+        ctx.lineTo(bx + 4, by + bh + 10); // tail
+        ctx.lineTo(bx + 4, by + bh);
+        ctx.lineTo(bx + br, by + bh);
+        ctx.arcTo(bx, by + bh, bx, by + bh - br, br);
+        ctx.lineTo(bx, by + br);
+        ctx.arcTo(bx, by, bx + br, by, br);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(100,140,220,0.5)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        ctx.fillStyle = '#c8daff';
+        ctx.font = 'italic 12px Georgia, serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(musingText, 0, -46 + wobOff);
+      }
+
+      ctx.restore();
+    }
+
+    function drawParticles() {
+      for (const p of particles) {
+        ctx.save();
+        ctx.globalAlpha = p.life;
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    function drawPopups() {
+      for (const p of popups) {
+        ctx.save();
+        ctx.globalAlpha = p.life;
+        ctx.font = 'bold 16px Segoe UI, sans-serif';
+        ctx.fillStyle = p.color;
+        ctx.textAlign = 'center';
+        ctx.fillText(p.text, p.x, p.y);
+        ctx.restore();
+      }
+    }
+
+    function drawDreadMeter() {
+      // subtle pulsing vignette when dread is high
+      if (dread >= 3) {
+        const alpha = (dread - 2) * 0.06 * (0.7 + Math.sin(Date.now() * 0.003) * 0.3);
+        const vignette = ctx.createRadialGradient(W/2, H/2, H*0.3, W/2, H/2, H*0.8);
+        vignette.addColorStop(0, 'transparent');
+        vignette.addColorStop(1, `rgba(80,0,30,${alpha})`);
+        ctx.fillStyle = vignette;
+        ctx.fillRect(0, 0, W, H);
+      }
+    }
+
+    // ── Main loop ─────────────────────────────────────────────────
+    function gameLoop() {
+      update();
+      drawBackground();
+      drawGround();
+      drawStars();
+      drawPenguin();
+      drawParticles();
+      drawPopups();
+      drawDreadMeter();
+
+      if (running) frameId = requestAnimationFrame(gameLoop);
+    }
+
+    function startGame() {
+      initGame();
+      overlay.style.display = 'none';
+      running = true;
+      if (frameId) cancelAnimationFrame(frameId);
+      gameLoop();
+    }
+
+    startBtn.addEventListener('click', startGame);
+  </script>
+</body>
+</html>
